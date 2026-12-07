@@ -77,8 +77,8 @@ config:
 ```
 
 With `--set`, escape the dots in option names: `--set 'config.rocksdb\.block_cache_size=4096'`. Booleans are
-written as `yes`/`no`. Options that need to be repeated, such as `rename-command`, go into
-`extraConfig` as raw lines. The chart manages `bind`, `port`, `dir`, `pidfile`, `daemonize`, `requirepass`,
+written as `yes`/`no`, and strings are quoted, so values can contain `#`. Options that need to be repeated, such
+as `rename-command`, go into `extraConfig` as raw lines. The chart manages `bind`, `port`, `dir`, `pidfile`, `daemonize`, `requirepass`,
 `masterauth`, `slaveof` and `namespace.*`, and rendering fails if any of them is set under `config`. Add namespaces
 with `NAMESPACE ADD` instead, so their tokens stay out of the ConfigMap.
 

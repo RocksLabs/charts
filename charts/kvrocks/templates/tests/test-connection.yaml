@@ -29,10 +29,11 @@ spec:
         - |
           unset MALLOC_CONF
           if [ -n "${KVROCKS_PASSWORD:-}" ]; then export REDISCLI_AUTH="$KVROCKS_PASSWORD"; fi
-          host={{ include "kvrocks.fullname" . }}
-          redis-cli -h "$host" -p {{ .Values.service.port }} set helm-test-key ok
-          test "$(redis-cli -h "$host" -p {{ .Values.service.port }} get helm-test-key)" = ok
-          redis-cli -h "$host" -p {{ .Values.service.port }} del helm-test-key
+          cli="redis-cli -h {{ include "kvrocks.fullname" . }} -p {{ .Values.service.port }}"
+          key="helm-test:$(cat /proc/sys/kernel/random/uuid)"
+          test "$($cli set "$key" ok nx ex 60)" = OK
+          test "$($cli get "$key")" = ok
+          $cli del "$key"
       {{- if .Values.auth.enabled }}
       env:
         {{- include "kvrocks.passwordEnv" . | nindent 8 }}

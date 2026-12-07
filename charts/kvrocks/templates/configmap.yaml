@@ -33,6 +33,12 @@ data:
     set -eu
     conf=/var/lib/kvrocks/kvrocks.conf
     tmp="$conf.tmp"
+    {{- if .Values.auth.enabled }}
+    if [ -z "${KVROCKS_PASSWORD:-}" ]; then
+      echo "error: auth.enabled is true but the password in the Secret is empty" >&2
+      exit 1
+    fi
+    {{- end }}
     cat /etc/kvrocks/kvrocks.conf > "$tmp"
     if [ -f "$conf" ] && grep -qE '^[[:space:]]*namespace\.' "$conf"; then
       if [ -z "${KVROCKS_PASSWORD:-}" ]; then

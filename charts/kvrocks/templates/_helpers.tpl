@@ -82,7 +82,8 @@ Stable DNS name of the master pod (ordinal 0).
 {{- end }}
 
 {{/*
-Render a kvrocks.conf value: booleans become yes/no, everything else is printed as is.
+Render a kvrocks.conf value: booleans become yes/no, numbers are printed as is and
+strings are double-quoted, so characters such as '#' are not read as a comment.
 */}}
 {{- define "kvrocks.configValue" -}}
 {{- if or (kindIs "map" .) (kindIs "slice" .) }}
@@ -91,6 +92,8 @@ Render a kvrocks.conf value: booleans become yes/no, everything else is printed 
 {{- ternary "yes" "no" . }}
 {{- else if and (kindIs "float64" .) (eq (float64 (int64 .)) .) }}
 {{- int64 . }}
+{{- else if kindIs "string" . }}
+{{- printf "\"%s\"" (. | replace "\\" "\\\\" | replace "\"" "\\\"" | replace "\n" "\\n" | replace "\r" "\\r" | replace "\t" "\\t") }}
 {{- else }}
 {{- . }}
 {{- end }}

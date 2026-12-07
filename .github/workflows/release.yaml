@@ -1,0 +1,51 @@
+name: Release Charts
+
+on:
+  push:
+    branches:
+      - unstable
+    paths:
+      - 'charts/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.repository == 'RocksLabs/charts'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+
+      - name: Package and push new chart versions
+        env:
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          registry="oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          echo "$REGISTRY_PASSWORD" | helm registry login ghcr.io --username "$REGISTRY_USER" --password-stdin
+          for chart in charts/*/; do
+            name=$(helm show chart "$chart" | sed -n 's/^name: //p')
+            version=$(helm show chart "$chart" | sed -n 's/^version: //p')
+            # Chart versions are immutable: push only versions that are not published yet.
+            if helm show chart "$registry/$name" --version "$version" >/dev/null 2>&1; then
+              echo "$name $version is already published"
+              continue
+            fi
+            helm package "$chart" --destination dist
+            helm push "dist/$name-$version.tgz" "$registry"
+            echo "Published \`$registry/$name:$version\`" >> "$GITHUB_STEP_SUMMARY"
+          done

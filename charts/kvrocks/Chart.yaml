@@ -1,0 +1,21 @@
+apiVersion: v2
+name: kvrocks
+description: Apache Kvrocks, a distributed key-value NoSQL database that uses RocksDB as its storage engine and is compatible with the Redis protocol.
+type: application
+version: 0.1.0
+appVersion: "2.17.0"
+kubeVersion: ">=1.23.0-0"
+home: https://kvrocks.apache.org
+icon: https://kvrocks.apache.org/img/kvrocks-featured.png
+sources:
+  - https://github.com/RocksLabs/charts
+  - https://github.com/apache/kvrocks
+keywords:
+  - kvrocks
+  - redis
+  - rocksdb
+  - database
+  - key-value
+maintainers:
+  - name: Macbet
+    url: https://github.com/Macbet

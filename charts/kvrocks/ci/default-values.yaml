@@ -1,0 +1,5 @@
+# Used by chart-testing in CI: single instance with default settings.
+persistence:
+  size: 1Gi
+config:
+  workers: 2

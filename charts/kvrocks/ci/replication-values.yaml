@@ -1,0 +1,14 @@
+# Used by chart-testing in CI: password auth with static replication.
+auth:
+  enabled: true
+replication:
+  enabled: true
+  replicas: 1
+persistence:
+  size: 1Gi
+config:
+  workers: 2
+metrics:
+  enabled: true
+pdb:
+  create: true

@@ -29,8 +29,8 @@ spec:
         {{- end }}
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
-        {{- if and .Values.auth.enabled (not .Values.auth.existingSecret) }}
-        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- if and .Values.auth.enabled (not .Values.auth.existingSecret) .Values.auth.password }}
+        checksum/secret: {{ .Values.auth.password | sha256sum }}
         {{- end }}
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
@@ -98,19 +98,19 @@ spec:
           {{- if .Values.livenessProbe.enabled }}
           livenessProbe:
             exec:
-              command: ["sh", "/opt/kvrocks/ping.sh"]
+              command: ["sh", "/opt/kvrocks/ping.sh", "live", "{{ .Values.livenessProbe.timeoutSeconds }}"]
             {{- omit .Values.livenessProbe "enabled" | toYaml | nindent 12 }}
           {{- end }}
           {{- if .Values.readinessProbe.enabled }}
           readinessProbe:
             exec:
-              command: ["sh", "/opt/kvrocks/ping.sh", "ready"]
+              command: ["sh", "/opt/kvrocks/ping.sh", "ready", "{{ .Values.readinessProbe.timeoutSeconds }}"]
             {{- omit .Values.readinessProbe "enabled" | toYaml | nindent 12 }}
           {{- end }}
           {{- if .Values.startupProbe.enabled }}
           startupProbe:
             exec:
-              command: ["sh", "/opt/kvrocks/ping.sh"]
+              command: ["sh", "/opt/kvrocks/ping.sh", "live", "{{ .Values.startupProbe.timeoutSeconds }}"]
             {{- omit .Values.startupProbe "enabled" | toYaml | nindent 12 }}
           {{- end }}
           {{- with .Values.securityContext }}
@@ -152,7 +152,8 @@ spec:
               containerPort: {{ .Values.metrics.port }}
               protocol: TCP
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health
               port: metrics
             periodSeconds: 10
           {{- with .Values.metrics.securityContext }}

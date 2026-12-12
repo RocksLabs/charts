@@ -33,6 +33,25 @@ spec:
           key="helm-test:$(cat /proc/sys/kernel/random/uuid)"
           test "$($cli set "$key" ok nx ex 60)" = OK
           test "$($cli get "$key")" = ok
+          {{- if .Values.replication.enabled }}
+          # A replica answers PING even when replication is broken, so check that
+          # each one is linked to the master and has received the key.
+          i=1
+          while [ "$i" -le {{ .Values.replication.replicas }} ]; do
+            replica="redis-cli -h {{ include "kvrocks.fullname" . }}-$i.{{ include "kvrocks.headlessServiceName" . }} -p {{ .Values.port }}"
+            tries=0
+            until $replica info replication | grep -q '^master_link_status:up' && [ "$($replica get "$key")" = ok ]; do
+              tries=$((tries + 1))
+              if [ "$tries" -ge 30 ]; then
+                echo "replica $i is not replicating from the master" >&2
+                $replica info replication >&2
+                exit 1
+              fi
+              sleep 1
+            done
+            i=$((i + 1))
+          done
+          {{- end }}
           $cli del "$key"
       {{- if .Values.auth.enabled }}
       env:
@@ -40,5 +59,9 @@ spec:
       {{- end }}
       {{- with .Values.securityContext }}
       securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tests.resources }}
+      resources:
         {{- toYaml . | nindent 8 }}
       {{- end }}

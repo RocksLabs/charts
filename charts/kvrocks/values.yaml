@@ -168,6 +168,17 @@ extraInitContainers: []
 # -- Extra sidecar containers.
 extraContainers: []
 
+# -- Resources for the `helm test` pod. Set by default so that clusters with a
+# LimitRange or a policy requiring requests and limits accept the pod.
+tests:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
 pdb:
   create: false
   minAvailable: ""

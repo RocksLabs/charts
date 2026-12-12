@@ -8,3 +8,7 @@ persistence:
   size: 1Gi
 config:
   workers: 2
+metrics:
+  enabled: true
+pdb:
+  create: true

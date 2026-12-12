@@ -40,12 +40,12 @@ data:
     fi
     {{- end }}
     cat /etc/kvrocks/kvrocks.conf > "$tmp"
-    if [ -f "$conf" ] && grep -qE '^[[:space:]]*namespace\.' "$conf"; then
+    if [ -f "$conf" ] && grep -qiE '^[[:space:]]*namespace\.' "$conf"; then
       if [ -z "${KVROCKS_PASSWORD:-}" ]; then
         echo "error: $conf contains namespaces, which require a password. Set auth.enabled=true." >&2
         exit 1
       fi
-      grep -E '^[[:space:]]*namespace\.' "$conf" >> "$tmp"
+      grep -iE '^[[:space:]]*namespace\.' "$conf" >> "$tmp"
     fi
     case "${KVROCKS_PASSWORD:-}" in
       *"
@@ -66,8 +66,9 @@ data:
     {{- end }}
     chmod 600 "$tmp"
     mv "$tmp" "$conf"
-  # With "ready" the server must answer PONG. Otherwise any reply counts as
-  # alive, including errors such as NOAUTH or LOADING.
+  # Usage: ping.sh live|ready TIMEOUT. With "ready" the server must answer PONG.
+  # With "live" any reply counts as alive, including errors such as NOAUTH or
+  # LOADING. TIMEOUT is the probe's timeoutSeconds.
   ping.sh: |
     #!/bin/sh
     # The image sets MALLOC_CONF for the server; redis-cli warns about it on stderr.
@@ -75,8 +76,8 @@ data:
     if [ -n "${KVROCKS_PASSWORD:-}" ]; then
       export REDISCLI_AUTH="$KVROCKS_PASSWORD"
     fi
-    reply=$(timeout "${PING_TIMEOUT:-5}" redis-cli -h 127.0.0.1 -p {{ .Values.port }} ping 2>&1)
-    if [ "${1:-}" = "ready" ]; then
+    reply=$(timeout "$2" redis-cli -h 127.0.0.1 -p {{ .Values.port }} ping 2>&1)
+    if [ "$1" = "ready" ]; then
       [ "$reply" = "PONG" ]
       exit
     fi

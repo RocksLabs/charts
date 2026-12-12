@@ -38,8 +38,9 @@ jobs:
           registry="oci://ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
           echo "$REGISTRY_PASSWORD" | helm registry login ghcr.io --username "$REGISTRY_USER" --password-stdin
           for chart in charts/*/; do
-            name=$(helm show chart "$chart" | sed -n 's/^name: //p')
-            version=$(helm show chart "$chart" | sed -n 's/^version: //p')
+            [ -f "${chart}Chart.yaml" ] || continue
+            name=$(yq -r .name "${chart}Chart.yaml")
+            version=$(yq -r .version "${chart}Chart.yaml")
             # Chart versions are immutable: push only versions that are not published yet.
             if helm show chart "$registry/$name" --version "$version" >/dev/null 2>&1; then
               echo "$name $version is already published"
